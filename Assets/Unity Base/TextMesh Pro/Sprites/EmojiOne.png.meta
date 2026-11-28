@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<< HEAD
 guid: c4558aebd418fc745a8050daa9b31ca5
+=======
+guid: 772089de02eeceb4188ca655d9114223
+>>>>>>> main
 TextureImporter:
   fileIDToRecycleName:
     21300000: EmojiOne_0

@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<< HEAD
 guid: 7c81af758034b65489b9a724a1f7a398
+=======
+guid: 49d9f9864e2bab34aaedcad19cbfe899
+>>>>>>> main
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}

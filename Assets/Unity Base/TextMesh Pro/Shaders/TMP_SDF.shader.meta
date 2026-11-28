@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<< HEAD
 guid: d085cdc92e1de4749bb9fe91eb7df5f7
+=======
+guid: b96546cb2883e8f4a96973921258e167
+>>>>>>> main
 ShaderImporter:
   externalObjects: {}
   defaultTextures: []
