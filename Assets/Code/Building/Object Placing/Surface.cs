@@ -14,8 +14,10 @@ public class Surface : MonoBehaviour
     public float timePlaced;
     public Vector3 startPos;
     public Vector3 endPos;
+    public bool diagonal;
     bool  shrunk;
-    [SerializeField] List<Surface> adjacentWalls;
+    public List<Surface> adjacentWalls;
+    public List<Vector3> contactPoints;
 
     void Start()
     {
@@ -29,9 +31,12 @@ public class Surface : MonoBehaviour
         if (type == SurfaceType.Wall)
         {
             Surface otherSurface = otherCol.gameObject.GetComponent<Surface>();
+            if (otherSurface == null) return;
+            
             if (otherSurface.type == SurfaceType.Wall)
             {
                 adjacentWalls.Add(otherSurface);
+                FindIntersection(otherSurface);
 
                 Transform otherTrans = otherCol.gameObject.GetComponent<Transform>();
 
@@ -94,6 +99,35 @@ public class Surface : MonoBehaviour
         }
     }
 
+    void FindIntersection(Surface wallB)
+    {
+        Vector3 BStart = wallB.startPos;
+        Vector3 BEnd = wallB.endPos;
+
+        Vector3 intersection = Vector3.zero;
+
+        float denominator = (startPos.x - endPos.x) * (BStart.z - BEnd.z) - (startPos.z - endPos.z) * (BStart.x - BEnd.x);
+
+        if (Mathf.Abs(denominator) < 0.0001f) return;
+
+        float x = 
+        (
+            (startPos.x * endPos.z - startPos.z * endPos.x) * (BStart.x - BEnd.x) -
+            (startPos.x - endPos.x) * (BStart.x * BEnd.z - BStart.z * BEnd.x)
+        ) / denominator;
+
+        float z = 
+        (
+            (startPos.x * endPos.z - startPos.z * endPos.x) * (BStart.z - BEnd.z) - 
+            (startPos.z - endPos.z) * (BStart.x * BEnd.z - BStart.z * BEnd.x)
+        ) / denominator;
+
+        intersection = new Vector3(x,1,z);
+        Debug.Log(intersection);
+
+        contactPoints.Add(intersection);
+    }
+
     void OnCollisionExit(Collision otherCol)//used to aid closing gaps
     {
         if (type == SurfaceType.Wall)
@@ -101,6 +135,7 @@ public class Surface : MonoBehaviour
             Surface otherSurface = otherCol.gameObject.GetComponent<Surface>();
             if (otherSurface.type == SurfaceType.Wall)
             {
+                //remove from corners as well
                 adjacentWalls.Remove(otherSurface);
 
                 Transform otherTrans = otherCol.gameObject.GetComponent<Transform>();
@@ -130,10 +165,11 @@ public class Surface : MonoBehaviour
         }
     }
 
-    public void setPos(Vector3 s, Vector3 e) //sets it's start and end positions
+    public void setPos(Vector3 s, Vector3 e, bool d) //sets it's start and end positions
     {
         startPos = s;
         endPos = e;
+        diagonal = d;
     }
 
     public List<Surface> getNeighbours()

@@ -18,6 +18,7 @@ public class PlaceWalls : MonoBehaviour
     [Header("Prefabs and Objects")]
     [SerializeField] GameObject wallPrefab;
     [SerializeField] GameObject ghostWall;
+    [SerializeField] GameObject debugSphere;
     
     [Header("Wall Postion")]
     [SerializeField] Vector3 startPos;
@@ -29,6 +30,7 @@ public class PlaceWalls : MonoBehaviour
         EventsManager.Instance.inputEvents.onMouseUp += mouseUp;
         EventsManager.Instance.inputEvents.on2Pressed += switchToWallMode;
         GridFunctions.mergeWall += summonWall;
+        GridFunctions.callDebugSphere += summonDebugSphere;
         resetGhostWall(); //ensures the ghost wall is properly set up
     }
 
@@ -38,6 +40,7 @@ public class PlaceWalls : MonoBehaviour
         EventsManager.Instance.inputEvents.onMouseUp -= mouseUp;
         EventsManager.Instance.inputEvents.on2Pressed -= switchToWallMode;
         GridFunctions.mergeWall -= summonWall;
+        GridFunctions.callDebugSphere -= summonDebugSphere;
     }
 
     void Update()
@@ -222,7 +225,7 @@ public class PlaceWalls : MonoBehaviour
         //Debug.Log("Placed at: " + midPoint.ToString());
         GameObject newWall = Instantiate(wallPrefab, midPoint, Quaternion.identity); //creating the wall
         newWall.transform.localScale = new Vector3(dist + 0.3f,newWall.transform.localScale.y,newWall.transform.localScale.z); //setting its scale to match the distance
-        newWall.GetComponent<Surface>().setPos(startPos, endPos); //tells it its end and start positions
+        newWall.GetComponent<Surface>().setPos(startPos, endPos, diagonal); //tells it its end and start positions
 
         //setting its rotation
         if (diagonal) //diagonal
@@ -374,7 +377,9 @@ public class PlaceWalls : MonoBehaviour
         GameObject newWall = Instantiate(wallPrefab, midPoint, Quaternion.identity);
         newWall.transform.localScale = new Vector3(scale,newWall.transform.localScale.y,newWall.transform.localScale.z);
         newWall.transform.localEulerAngles = new Vector3(0,rotation,0);
-        newWall.GetComponent<Surface>().setPos(startPos, endPos);
+        bool diagonal = false;
+        if (Mathf.Abs(rotation) == 45) diagonal = true;
+        newWall.GetComponent<Surface>().setPos(startPos, endPos, diagonal);
 
         StartCoroutine(delayDetectRoom(newWall.GetComponent<Surface>()));
     }
@@ -383,5 +388,15 @@ public class PlaceWalls : MonoBehaviour
     {
         yield return new WaitForSeconds(0.2f);
         GridFunctions.DetectRoom(wall);
+    }
+    IEnumerator biggerDelayDetectRoom(Surface wall)
+    {
+        yield return new WaitForSeconds(5f);
+        GridFunctions.DetectRoom(wall);
+    }
+
+    void summonDebugSphere(Vector3 pos)
+    {
+        GameObject newSphere = Instantiate(debugSphere, pos, Quaternion.identity);
     }
 }

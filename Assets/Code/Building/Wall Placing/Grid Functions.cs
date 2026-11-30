@@ -4,21 +4,30 @@ using System.Collections.Generic;
 
 public static class GridFunctions //stores the grid layout reference for other scripts to call on without a reference
 {
-    public static GridLayout grid;
+    public static Grid grid;
     public static Bounds worldBounds;
     public static event Action<Vector3, float, float, Vector3, Vector3> mergeWall;
+    public static event Action<Vector3> callDebugSphere;
     public static bool mergingWalls = false;
+
+    public static List<Room> allRooms;
 
     static GridFunctions() //finds the grid upon initialisation (assuming there is only 1 grid object)
     {
-        grid = GameObject.FindFirstObjectByType<GridLayout>();
+        grid = GameObject.FindFirstObjectByType<Grid>();
         worldBounds = GameObject.Find("CameraBounds").GetComponent<BoxCollider>().bounds;
     }
 
-    public static Vector3 getGridCell(Vector3 pos) //takes a world position and returns the center of the nearest grid cell
+    public static Vector3 getGridCell(Vector3 pos) //takes a world position and returns the bottom left corner of the nearest grid cell
     {
         Vector3Int cellPos = grid.WorldToCell(pos);
         return grid.CellToWorld(cellPos);
+    }
+
+    public static Vector3 getGridCellCenter(Vector3 pos) //takes a world position and returns center of the nearest grid cell
+    {
+        Vector3Int cellPos = grid.WorldToCell(pos);
+        return grid.GetCellCenterWorld(cellPos);
     }
 
     public static Vector3 cycleDirection(Vector3 dir)
@@ -165,59 +174,36 @@ public static class GridFunctions //stores the grid layout reference for other s
         return returnValue;
     }
 
-    public static void DetectRoomFloodFill(Vector3 startPos, Vector3 startDirection) //turn into a floodfill to find all the cells in a room row by row rather than sprial
+    public static bool FindRoomCells(Vector3 startPos, Vector3 startDirection, Vector3 upDirection) //turn into a floodfill to find all the cells in a room row by row rather than sprial (UNTESTED)!!!!!!!!!!!!!
     {
-        Debug.Log("Looking for room");
-        Debug.Log(worldBounds.max);
-        Debug.Log(worldBounds.min);
+        Debug.Log("Looking for cells");
+        Debug.Log(startPos);
+        Debug.Log(startDirection);
+        Debug.Log(upDirection);
 
-        bool isRoom = false;
-        bool foundEdge = false;
-        bool searchedBothWays = false;
-        int checkedDirections = 0;
-
-        Vector3 currentPos = getGridCell(startPos + startDirection);
+        Vector3 currentPos = startPos;
         Vector3 direction = startDirection;
-        Vector3 hitPos = currentPos;
+        Vector3 startOfRow = currentPos;
 
-        List<Vector3> searchedCells = new List<Vector3>();
+        List<Vector3> foundCells = new List<Vector3>();
+
+        bool foundAllCells = false;
+        bool movedUp = false;
         
-        //while(!isRoom || !foundEdge)
-        for (int i=0 ; i < 260 ; i++)
+        //while(!foundAllCells)
+        for (int i=0 ; i < 100 ; i++)
         {
-            if (currentPos.x > worldBounds.max.x || currentPos.z > worldBounds.max.z || currentPos.x < worldBounds.min.x || currentPos.z < worldBounds.min.z)
-            {
-                foundEdge = true;
-                Debug.Log("Found the edge of the world");
-                break;
-            }
-
-            if (checkedDirections == 4)
-            {
-                isRoom = true;
-                Debug.Log("Found room");
-                break;
-            }
-
-            if (searchedCells.Contains(currentPos))
-            {
-                Debug.Log("Found a searched cell");
-                direction *= -1;
-                currentPos = hitPos + direction;
-                checkedDirections++;
-                continue;
-            }
-
-            checkedDirections = 0;
-            searchedCells.Add(currentPos);
+            if (!foundCells.Contains(currentPos)) foundCells.Add(currentPos);
+            callDebugSphere(currentPos);
 
             RaycastHit[] hits = Physics.RaycastAll(currentPos, direction, 1);
-            Debug.DrawRay(currentPos, direction, Color.green, 5);
+            Debug.DrawRay(currentPos, direction, Color.green, 60);
 
             if (hits.Length == 0)
-            {
+            {               
                 currentPos += direction;
-                currentPos = getGridCell(currentPos);
+                currentPos = getGridCellCenter(currentPos);
+                currentPos.y = 1;
             }
             else
             {
@@ -237,29 +223,70 @@ public static class GridFunctions //stores the grid layout reference for other s
                     if (checkSurface.type == SurfaceType.Wall)
                     {
                         Debug.Log(i.ToString() + ": Wall in cell");
-                        if (searchedBothWays)
+
+                        //check up. then left and right.
+
+                        hits = Physics.RaycastAll(currentPos, upDirection, 1);
+
+                        if (hits.Length == 0)
                         {
-                            hitPos = currentPos;
-                            direction = cycleDirection(direction);
-                            currentPos += direction;
+                            currentPos += upDirection;
+
+                            hits = Physics.RaycastAll(currentPos, direction, 1);
+
+                            if (hits.Length == 0)
+                            {
+                                currentPos += direction;
+                            }
+                            else
+                            {
+                                direction *= -1;
+                                
+                                hits = Physics.RaycastAll(currentPos, direction, 1);
+
+                                if (hits.Length == 0)
+                                {
+                                    currentPos += direction;
+                                }
+                                else
+                                {
+                                    Debug.Log("Trapped");
+                                    foundAllCells = true;
+                                }
+                            }
                         }
                         else
                         {
-                            direction *= -1;
-                            currentPos += direction;
-                            currentPos = getGridCell(currentPos);
+                            Debug.Log("Not wall");
                         }
                     }
                 }
                 else
                 {
                     currentPos += direction;
-                    currentPos = getGridCell(currentPos);
+                    currentPos = getGridCellCenter(currentPos);
+                    currentPos.y = 1;
                 }
             }
         }
 
-        Debug.Log(currentPos);
+        Debug.Log(foundCells.Count);
+        string d = "{ ";
+        foreach (Vector3 s in foundCells)
+        {
+            d += s.ToString() + ", ";
+        }
+        d += " }";
+        Debug.Log(d);
+
+        if (foundAllCells)
+        {
+            Room newRoom = new Room();
+            newRoom.addCells(foundCells);
+            allRooms.Add(newRoom);
+        }
+
+        return foundAllCells;
     }
 
     public static void DetectRoom(Surface startWall) //finds a room based on connecting walls
@@ -267,6 +294,7 @@ public static class GridFunctions //stores the grid layout reference for other s
         Debug.Log("LOOKING FOR ROOM");
         List<Surface> connectingWalls = new List<Surface>();
         List<Surface> uncheckedWalls = new List<Surface>();
+        List<Vector3> corners = new List<Vector3>();
         bool foundLoop = false;
 
         connectingWalls.Add(startWall);
@@ -300,8 +328,32 @@ public static class GridFunctions //stores the grid layout reference for other s
             }
         }
 
+        if (connectingWalls[0].adjacentWalls.Count <= 0) return;
+
+        for (int i=0 ; i<connectingWalls[0].adjacentWalls.Count ; i++)
+        {
+            if (connectingWalls.Contains(connectingWalls[0].adjacentWalls[i]))
+            {
+                corners.Add(connectingWalls[0].contactPoints[i]);
+            }
+        }
+        for (int j=0 ; j<connectingWalls[0].adjacentWalls[0].adjacentWalls.Count ; j++)
+        {
+            Debug.Log(connectingWalls[0]);
+            Debug.Log(connectingWalls[0].adjacentWalls[0]);
+            Debug.Log(connectingWalls[0].adjacentWalls[0].adjacentWalls[j]);
+            if (connectingWalls.Contains(connectingWalls[0].adjacentWalls[0].adjacentWalls[j]))
+            {
+                if (connectingWalls[0].adjacentWalls[0].adjacentWalls[j] != connectingWalls[0])
+                {
+                    corners.Add(connectingWalls[0].adjacentWalls[0].contactPoints[j]);
+                }
+            }
+        }
+
         Debug.Log(foundLoop);
         Debug.Log(startWall.gameObject.transform.position);
+        Debug.Log(corners[0]);
         string d = "{ ";
         foreach (Surface s in connectingWalls)
         {
@@ -309,6 +361,62 @@ public static class GridFunctions //stores the grid layout reference for other s
         }
         d += " }";
         Debug.Log(d);
+
+        if (foundLoop)
+        {
+            Vector3 startPos = corners[0];
+
+            callDebugSphere(startPos);
+            List<Vector3> correctedMidpoints = new List<Vector3>();
+
+            correctedMidpoints.Add((corners[0] + corners[1])/2);
+            correctedMidpoints.Add((corners[0] + corners[2])/2);
+
+            callDebugSphere(correctedMidpoints[0]);
+            callDebugSphere(correctedMidpoints[1]);
+
+            Vector3 dir = Vector3.Cross(correctedMidpoints[0], correctedMidpoints[1]).normalized;
+            dir.y = 0;
+            if (dir.x < 0) dir.x = -1;
+            else dir.x = 1;
+            if (dir.z < 0) dir.z = -1;
+            else dir.z = 1;
+
+            Debug.DrawRay(startPos, dir, Color.purple, 60);
+            Debug.Log(dir);
+            
+            Debug.Log(dir);
+            if (float.IsNaN(dir.x) || float.IsNaN(dir.z)) return;
+            Debug.DrawRay(startPos, dir/2, Color.red, 60);
+
+            startPos += dir/2;
+            startPos = getGridCellCenter(startPos);
+            startPos.y = 1;
+            Debug.DrawRay(startPos, dir, Color.blue, 60);
+
+            bool foundCells = FindRoomCells(startPos, new Vector3(dir.x,0,0), new Vector3(0,0,dir.z));
+
+            if (!foundCells)
+            {
+                dir.x *= -1;
+                dir.z *= -1;
+                Debug.DrawRay(startPos, dir/2, Color.red, 60);
+
+                startPos = corners[0];
+                startPos += dir/2;
+                startPos = getGridCellCenter(startPos);
+                startPos.y = 1;
+                Debug.DrawRay(startPos, dir, Color.blue, 60);
+
+                foundCells = FindRoomCells(startPos, new Vector3(dir.x,0,0), new Vector3(0,0,dir.z));
+
+                if (!foundCells)
+                {
+                    Debug.Log("NO CELLS FOUND");
+                    return;
+                }
+            }
+        }
     }
 
     static List<Surface> addNeighbours(List<Surface> uncheckedWalls, Surface currentWall, List<Surface> connectingWalls)
@@ -337,5 +445,11 @@ public static class GridFunctions //stores the grid layout reference for other s
         }
 
         return uncheckedWalls;
+    }
+
+    static void createRoom(List<Vector3> cells)
+    {
+        Room room = new Room();
+        room.addCells(cells);
     }
 }
