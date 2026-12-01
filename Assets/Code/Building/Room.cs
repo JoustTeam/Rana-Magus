@@ -1,14 +1,26 @@
 using UnityEngine;
+using System;
 using System.Collections.Generic;
 
-public class Room : MonoBehaviour
+[Serializable]
+public class Room
 {
-    List<Vector3> includedCells;
-    List<Surface> walls;
+    [SerializeField] List<Vector3> includedCells;
+    [SerializeField] List<Surface> walls;
     
     void Start()
     {
         includedCells = new List<Vector3>();
+    }
+
+    public List<Vector3> getCells()
+    {
+        return includedCells;
+    }
+
+    public List<Surface> getWalls()
+    {
+        return walls;
     }
     
     public void addCells(List<Vector3> cells)
@@ -19,5 +31,15 @@ public class Room : MonoBehaviour
     public void addWalls(List<Surface> w)
     {
         walls = w;
+    }
+
+    public bool containsCell(Vector3 cell)
+    {
+        if (includedCells.Contains(cell))
+        {
+            return true;
+        }
+
+        return false;
     }
 }

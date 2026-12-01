@@ -85,6 +85,8 @@ public class PlaceableObject : MonoBehaviour
     {
         if (iec == InputEventContext.OBJECTBUILDMODE)
         {
+            Debug.Log("Called Call Check Mouse");
+
             if (isClickedOn)
             {
                 CancelObjectMovement();
@@ -120,7 +122,6 @@ public class PlaceableObject : MonoBehaviour
             else
             {
                 Debug.Log("Stopped moving objects");
-                
             }
         }
         
@@ -151,7 +152,7 @@ public class PlaceableObject : MonoBehaviour
             if (hitSurface == "Floor")
             {
                 mousePos = hitInfo.point;
-                mousePos = new Vector3(mousePos.x,mousePos.y + extents.y, mousePos.z);
+                mousePos = new Vector3(mousePos.x,extents.y, mousePos.z);
             }
 
             else if (hitSurface == "Wall")
@@ -189,12 +190,12 @@ public class PlaceableObject : MonoBehaviour
             else
             {
                 mousePos = hitInfo.point;
-                mousePos = new Vector3(mousePos.x, mousePos.y + extents.y, mousePos.z);
+                mousePos = new Vector3(mousePos.x, extents.y, mousePos.z);
             }
 
             //
-            Vector3Int gridMousePos = GridFunctions.grid.WorldToCell(mousePos);
-            mousePos = gridMousePos + new Vector3(0f, extents.y, 0f);
+            mousePos = GridFunctions.Instance.getGridCellCenter(mousePos);
+            //mousePos.y = extents.y;
 
             Vector3 floorHeightUp = hitInfo.point + allowance;
            
@@ -204,13 +205,13 @@ public class PlaceableObject : MonoBehaviour
 
     public void CheckMousePosition()
     {
-
         RaycastHit hitInfo;
         Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
         if (Physics.Raycast(ray, out hitInfo))
         {
             if (hitInfo.collider == GetComponent<Collider>())
             {
+                Debug.Log("Clicked me!");
                 isClickedOn = !isClickedOn;
                 if (isClickedOn)
                 {
@@ -223,7 +224,6 @@ public class PlaceableObject : MonoBehaviour
                 {
                     gameObject.layer = LayerMask.NameToLayer("Default");
                     Debug.Log("Current layer: " + gameObject.layer);
-
                 }
             }
         }
@@ -291,6 +291,9 @@ public class PlaceableObject : MonoBehaviour
         gameObject.layer = LayerMask.NameToLayer("Default");
         Debug.Log("Current layer: " + gameObject.layer);
         //EditableText.text = "Currently Selected : NONE";
+
+        Debug.Log("Calling Detect Room");
+        GridFunctions.Instance.DetectRoom(transform.position);
 
     }
 

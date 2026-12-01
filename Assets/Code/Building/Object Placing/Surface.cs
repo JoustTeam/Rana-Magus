@@ -14,10 +14,40 @@ public class Surface : MonoBehaviour
     public float timePlaced;
     public Vector3 startPos;
     public Vector3 endPos;
-    public bool diagonal;
     bool  shrunk;
     public List<Surface> adjacentWalls;
     public List<Vector3> contactPoints;
+
+    void OnEnable() //setting up the event handlers for input
+    {
+        EventsManager.Instance.inputEvents.on2Pressed += switchToIgnoreRaycast;
+        EventsManager.Instance.inputEvents.on1Pressed += switchToRaycast;
+        EventsManager.Instance.inputEvents.on3Pressed += switchToRaycast;
+    }
+
+    void OnDisable() //removing event handlers
+    {
+        EventsManager.Instance.inputEvents.on2Pressed -= switchToIgnoreRaycast;
+        EventsManager.Instance.inputEvents.on1Pressed -= switchToRaycast;
+        EventsManager.Instance.inputEvents.on3Pressed -= switchToRaycast;
+    }
+
+    void switchToRaycast(InputEventContext iec)
+    {
+        if (type == SurfaceType.Wall)
+        {
+            gameObject.layer = LayerMask.NameToLayer("Default");
+        }
+            
+    }
+
+    void switchToIgnoreRaycast(InputEventContext iec)
+    {
+        if (type == SurfaceType.Wall)
+        {
+            gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
+        }
+    }
 
     void Start()
     {
@@ -61,7 +91,7 @@ public class Surface : MonoBehaviour
                     if (timePlaced < otherSurface.timePlaced) //the older wall calls the function, to avoid both of them calling it
                     {
                         //Debug.Log("I'm calling it");
-                        GridFunctions.MergeWalls(transform, otherTrans);
+                        GridFunctions.Instance.MergeWalls(transform, otherTrans);
                     }
                     else
                     {
@@ -165,11 +195,10 @@ public class Surface : MonoBehaviour
         }
     }
 
-    public void setPos(Vector3 s, Vector3 e, bool d) //sets it's start and end positions
+    public void setPos(Vector3 s, Vector3 e) //sets it's start and end positions
     {
         startPos = s;
         endPos = e;
-        diagonal = d;
     }
 
     public List<Surface> getNeighbours()
