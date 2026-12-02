@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Code/UI Menus/Animations/Crossfade.controller.meta
 guid: fb2aa4388bcd6344cb7c465ff82bd1c2
+========
+guid: ec5e1c061a77c35448199c1099b74c37
+>>>>>>>> main:Assets/Code/Day Night Systems/Scriptable Objects/TimeSettings.asset.meta
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 0
