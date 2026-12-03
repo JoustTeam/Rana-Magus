@@ -5,6 +5,7 @@ using System.Collections.Generic;
 [Serializable]
 public class Room
 {
+    //stores the cells it watches and the walls
     [SerializeField] List<Vector3> includedCells;
     [SerializeField] List<Surface> walls;
     

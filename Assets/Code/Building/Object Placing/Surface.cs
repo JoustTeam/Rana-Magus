@@ -32,6 +32,7 @@ public class Surface : MonoBehaviour
         EventsManager.Instance.inputEvents.on3Pressed -= switchToRaycast;
     }
 
+    //these two functions switch ray casting on and off for the walls
     void switchToRaycast(InputEventContext iec)
     {
         if (type == SurfaceType.Wall)
@@ -129,7 +130,8 @@ public class Surface : MonoBehaviour
         }
     }
 
-    void FindIntersection(Surface wallB)
+    
+    void FindIntersection(Surface wallB) //finds where two 'infinite' walls meet
     {
         Vector3 BStart = wallB.startPos;
         Vector3 BEnd = wallB.endPos;

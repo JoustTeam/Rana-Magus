@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
+//using System.Diagnostics;
 
 public class GridFunctions : MonoBehaviour //stores the grid layout reference for other scripts to call on without a reference
 {
@@ -18,7 +19,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
     {
         if (Instance != null)
         {
-            Debug.LogError("Found more than one Grid Functions in the scene.");
+            Debug.Log("Found more than one Grid Functions in the scene.");
         }
         Instance = this;
 
@@ -38,7 +39,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
         return grid.GetCellCenterWorld(cellPos);
     }
 
-    public Vector3 cycleDirection(Vector3 dir)
+    public Vector3 cycleDirection(Vector3 dir) //returns the next direction in a clockwise motion
     {
         if (dir == new Vector3(1,0,0))
         {
@@ -95,8 +96,8 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
         }
     }
 
-    //finds which point the walls share / overlap
-    List<Vector3> findMidpoint(Vector3 startOfWall1, Vector3 endOfWall1, Vector3 startOfWall2, Vector3 endOfWall2, float wall1Scale, float wall2Scale, float rotation)
+    
+    List<Vector3> findMidpoint(Vector3 startOfWall1, Vector3 endOfWall1, Vector3 startOfWall2, Vector3 endOfWall2, float wall1Scale, float wall2Scale, float rotation) //finds which point the walls share / overlap
     {
         Vector3 midPoint = new Vector3(0,0,0);
         List<Vector3> returnValue = new List<Vector3>();
@@ -183,40 +184,42 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
     }
 
 
-    public void DetectRoom(Vector3 startCell) //finds a room based on connecting walls
+    public void DetectRoom(Vector3 startCell) //finds a room from the location of a placed object
     {
         Debug.Log("LOOKING FOR ROOM");
 
         Room currentRoom = null;
 
-        foreach (Room r in allRooms)
+        foreach (Room r in allRooms) //checks if there is already a room there
         {
             if (r.containsCell(startCell))
             {
-                Debug.Log("Already in a room");
+                Debug.Log("Already in a room"); //if so, set that as the current room
                 currentRoom = r;
             }
         }
 
+        //setting up directional vectors
         Vector3 wallDir = new Vector3(0,0,0);
         Vector3 startDir = new Vector3(0,0,0);
         Vector3 upDir = new Vector3(0,0,0);
 
+        //raycasting in all directions to find neighbouring cells
         for (int x=-1 ; x<2 ; x++)
         {
             for (int z=-1 ; z<2 ; z++)
             {
-                if (Mathf.Abs(x) == Mathf.Abs(z)) continue;
+                if (Mathf.Abs(x) == Mathf.Abs(z)) continue; //skips if it's a diagonal
 
                 RaycastHit[] hits = Physics.RaycastAll(startCell, new Vector3(x,0,z), 1);
                 Debug.DrawRay(startCell, new Vector3(x,0,z), Color.red, 60);
 
-                if (hits.Length != 0)
+                if (hits.Length != 0) //if it hits something
                 {
-                    foreach (RaycastHit hit in hits) //otherwise check if it hit a surface
+                    foreach (RaycastHit hit in hits) //check if it hit a surface
                     {
                         Surface checkSurface = hit.collider.gameObject.GetComponent<Surface>();
-                        if (checkSurface != null)
+                        if (checkSurface != null) //if so, that is the wall
                         {
                             wallDir = new Vector3(x,0,z);
                         }
@@ -225,22 +228,23 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
             }
         }
 
-        if (wallDir.x == 0 && wallDir.z == 0)
+        if (wallDir.x == 0 && wallDir.z == 0) //if no wall is found, use a default value
         {
             wallDir.x = 1;
         }
 
-        upDir = new Vector3(-wallDir.x,0,-wallDir.z);
-        startDir = new Vector3(wallDir.z,0,wallDir.x);
+        //set the other directions based on that
+        upDir = new Vector3(-wallDir.x,0,-wallDir.z); //opposite the wall
+        startDir = new Vector3(wallDir.z,0,wallDir.x); //next to the wall
 
-        Room newRoom = FindRoomCells(startCell, startDir, upDir);
-        if (currentRoom != null && newRoom != null)
+        Room newRoom = FindRoomCells(startCell, startDir, upDir); //floodfill to find cells
+        if (currentRoom != null && newRoom != null) //if the room already exists, update it
         {
             Debug.Log("Update Room");
             currentRoom.addCells(newRoom.getCells());
             currentRoom.addWalls(newRoom.getWalls());
         }
-        else if (currentRoom == null && newRoom != null)
+        else if (currentRoom == null && newRoom != null) //if not, make a new one
         {
             allRooms.Add(newRoom);
         }
@@ -259,10 +263,10 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
         List<Surface> foundWalls = new List<Surface>();
 
         bool foundAllCells = false;
-        bool movedUp = false;
         bool checkedAllAreas = false;
         
-        while (!foundAllCells && currentPos.x < worldBounds.max.x && currentPos.z < worldBounds.max.z && currentPos.x > worldBounds.min.x && currentPos.z > worldBounds.min.z) //limits how long it can look for
+        //search until you find the edge of the world or you finish the room
+        while (!foundAllCells && currentPos.x < worldBounds.max.x && currentPos.z < worldBounds.max.z && currentPos.x > worldBounds.min.x && currentPos.z > worldBounds.min.z)
         {
             if (!foundCells.Contains(currentPos)) foundCells.Add(currentPos); //add the current position
             callDebugSphere(currentPos);
@@ -294,10 +298,9 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                     if (checkSurface.type == SurfaceType.Wall) //check if it was a wall
                     {
                         Debug.Log("Wall in cell");
-                        if (!foundWalls.Contains(checkSurface)) foundWalls.Add(checkSurface);
+                        if (!foundWalls.Contains(checkSurface)) foundWalls.Add(checkSurface); //make to sure to record the wall
 
-                        //then check up
-
+                        //then check the cell above the current
                         hits = Physics.RaycastAll(currentPos, upDirection, 1);
 
                         if (hits.Length == 0) //if nothing is there. move and check left and right. if there is a free cell, move to it
@@ -312,7 +315,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                             }
                             else
                             {
-                                foreach (RaycastHit hit in hits) //otherwise check if it hit a surface
+                                foreach (RaycastHit hit in hits) //checking for a wall again
                                 {
                                     checkSurface = hit.collider.gameObject.GetComponent<Surface>();
                                     if (checkSurface != null)
@@ -332,11 +335,10 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                                 {
                                     currentPos += direction;
                                 }
-                                else //if there are no free cells, declare itself trapped and end the search
+                                else //if there are no free cells
                                 {
-                                    foreach (RaycastHit hit in hits) //otherwise check if it hit a surface
+                                    foreach (RaycastHit hit in hits)
                                     {
-                                        checkSurface = hit.collider.gameObject.GetComponent<Surface>();
                                         checkSurface = hit.collider.gameObject.GetComponent<Surface>();
                                         if (checkSurface != null)
                                         {
@@ -347,7 +349,8 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                                         }
                                     }
 
-                                    if (!checkedAllAreas)
+                                    
+                                    if (!checkedAllAreas) //make sure it checks behind the start
                                     {
                                         Debug.Log("Checking back from start");
                                         checkedAllAreas = true;
@@ -355,7 +358,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                                         direction = startDirection*-1;
                                         upDirection *= -1;
                                     }
-                                    else
+                                    else //if it is confident it has checked everywhere, end the search
                                     {
                                         Debug.Log("Trapped");
                                         foundAllCells = true;
@@ -379,7 +382,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                                 }
                             }
 
-                            if (!checkedAllAreas)
+                            if (!checkedAllAreas) //make sure it checks behind the start
                             {
                                 Debug.Log("Checking back from start");
                                 checkedAllAreas = true;
@@ -387,7 +390,7 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
                                 direction = startDirection*-1;
                                 upDirection *= -1;
                             }
-                            else
+                            else //if it is confident it has checked everywhere, end the search
                             {
                                 Debug.Log("Trapped");
                                 foundAllCells = true;
@@ -424,39 +427,5 @@ public class GridFunctions : MonoBehaviour //stores the grid layout reference fo
         }
 
         return null;
-    }
-
-    List<Surface> addNeighbours(List<Surface> uncheckedWalls, Surface currentWall, List<Surface> connectingWalls) //finds the neighbours of a grid cell
-    {
-        List<Surface> newNeighbours = currentWall.getNeighbours();
-        Debug.Log(newNeighbours.Count);
-
-        if (newNeighbours.Count > 0) //if the wall has stored neighbours
-        {
-            //add them to the associated lists
-            foreach(Surface s in newNeighbours)
-            {
-                if (s == connectingWalls[0])
-                {
-                    uncheckedWalls.Add(s);
-                }
-                else if (!uncheckedWalls.Contains(s) && !connectingWalls.Contains(s))
-                {
-                    uncheckedWalls.Add(s);
-                }
-            }
-        }
-        else //otherwise it is alone
-        {
-            Debug.Log("Lone wall");
-        }
-
-        return uncheckedWalls;
-    }
-
-    void createRoom(List<Vector3> cells)
-    {
-        Room room = new Room();
-        room.addCells(cells);
     }
 }
