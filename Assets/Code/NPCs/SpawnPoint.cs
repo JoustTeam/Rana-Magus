@@ -25,6 +25,7 @@ public class SpawnPoint : MonoBehaviour
     private bool _isWaiting = false;
 
     //private GameObject[] allSpawnedObjects;
+    [SerializeField]
     private List<GameObject> _allSpawnedObject = new List<GameObject>();
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created

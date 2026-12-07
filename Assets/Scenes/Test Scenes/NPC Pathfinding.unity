@@ -2166,6 +2166,7 @@ MonoBehaviour:
   maxNumberOfNPCS: 1
   minTimeBetweenSpawn: 10
   maxTimeBetweenSpawn: 100
+  _allSpawnedObject: []
 --- !u!1 &1259032818
 GameObject:
   m_ObjectHideFlags: 0
