@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 //
@@ -13,6 +14,10 @@ public enum EmployeeTask
 //A Child class of the moving NPCs to be used for Employee NPCs
 public class Employees : MovingNPCs
 {
+
+    //For debug purposes a dictionary will be used to store task locations
+    [Header("Task Locations")]
+    [SerializeField]public Dictionary<string, Vector3> taskLocations = new Dictionary<string, Vector3>();
 
     public EmployeeTask currentTask;
     private bool hasTask;
@@ -82,6 +87,12 @@ public class Employees : MovingNPCs
     public void MoveToTask()
     {
         WalkToDestination(Vector3.zero);
+        //Will need to be set to move to a specific task given the point
+
+        //For debug
+        //Find name of task in dictionary
+        //Move to assigned location
+        //Object at location will check which NPC specifically is working on it
     }
 
     public void MakeItem()

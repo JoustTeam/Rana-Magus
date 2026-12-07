@@ -131,12 +131,12 @@ public class MovingNPCs : MonoBehaviour
         if (reachedDestination)
         {
 
-            float totalPauseTime = 0f;
-            while (totalPauseTime < 2)
-            {
-                totalPauseTime += Time.deltaTime;
-                //Debug.Log(totalPauseTime);
-            }
+            //float totalPauseTime = 0f;
+            //while (totalPauseTime < 2)
+            //{
+            //    totalPauseTime += Time.deltaTime;
+            //    //Debug.Log(totalPauseTime);
+            //}
             //Debug.Log("NPC moving");
             CalculateDestination();
 
