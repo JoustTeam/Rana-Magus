@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de6126afb1641cb42ad3e6d7ca63e660, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MoneyButtons
+  money: 10
 --- !u!114 &126774235
 MonoBehaviour:
   m_ObjectHideFlags: 0

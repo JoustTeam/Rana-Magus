@@ -6,6 +6,7 @@ public class MoneyManager : MonoBehaviour
     public static MoneyManager Instance;
 
     public int currentMoney = 100;
+    public float rep = 1f;
 
     public TMP_Text moneyText;
 
@@ -19,23 +20,25 @@ public class MoneyManager : MonoBehaviour
     private float GetMoneyMultiplier()
     {
         float reputation = ReputationManager.Instance.reputation;
-
+        /*
         if (reputation < 20)
             return 0.5f;
 
         else if (reputation < 40)
             return 0.75f;
-
+        
         else if (reputation < 60)
             return 1f;
-
+        
         else if (reputation < 80)
             return 1.25f;
-
+        
         else
             return 1.5f;
+        */
+        return (reputation * 2.0f) / 100.0f;
     }
-
+/*
     public void AddMoney(int amount)
     {
         // Adds money, likely once item is sold (Change in future to fit shops)
@@ -82,6 +85,25 @@ public class MoneyManager : MonoBehaviour
 
         Debug.Log("Not enough money!");
         return false;
+    }
+*/
+    public bool ChangeMoney(float amount)
+    {
+        float multiplier = GetMoneyMultiplier();
+        int finalAmount = Mathf.RoundToInt(amount * multiplier);
+        currentMoney += finalAmount;
+
+        UpdateMoneyUI();
+        if (finalAmount >= 0 && ReputationManager.Instance != null)
+        {
+            ReputationManager.Instance.ChangeReputation(rep);
+        }
+        else if(finalAmount <= 0 && ReputationManager.Instance != null)
+        {
+            ReputationManager.Instance.ChangeReputation(rep * -1);
+        }
+
+        return true;
     }
 
     public void UpdateMoneyUI()
